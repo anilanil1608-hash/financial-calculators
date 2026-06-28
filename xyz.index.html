@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Calculators Portal</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f0f4f8; min-height: 100vh; padding: 30px 20px; display: flex; justify-content: center; align-items: flex-start; }
+        .container { width: 100%; max-width: 500px; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); overflow: hidden; }
+        
+        /* Tab Navigation System */
+        .tabs { display: flex; background: #e2e8f0; border-bottom: 2px solid #cbd5e1; }
+        .tab-btn { flex: 1; padding: 15px; border: none; background: none; font-size: 1rem; font-weight: 600; color: #64748b; cursor: pointer; transition: all 0.2s ease; }
+        .tab-btn:hover { background: #cbd5e1; color: #1e293b; }
+        .tab-btn.active { background: #fff; color: #2563eb; border-bottom: 3px solid #2563eb; margin-bottom: -2px; }
+        
+        /* Content Modules */
+        .calc-panel { padding: 30px; display: none; }
+        .calc-panel.active { display: block; }
+        h2 { margin-bottom: 20px; font-size: 1.4rem; color: #1e293b; text-align: center; }
+        
+        /* Form Inputs */
+        .input-group { margin-bottom: 16px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; color: #475569; font-size: 0.85rem; }
+        input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; color: #334155; }
+        input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+        
+        /* Execution Buttons */
+        button.calc-btn { width: 100%; padding: 14px; border: none; border-radius: 8px; background-color: #2563eb; color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 10px; transition: background 0.2s; }
+        button.calc-btn:hover { background-color: #1d4ed8; }
+        
+        /* Structured Output Display */
+        .results { margin-top: 25px; border-top: 2px dashed #e2e8f0; padding-top: 20px; }
+        .res-item { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem; color: #4a5568; }
+        .res-item strong { color: #1e293b; }
+        .highlight { font-size: 1.15rem; font-weight: 700; color: #16a34a !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('sipPanel', this)">Step-up SIP</button>
+        <button class="tab-btn" onclick="switchTab('loanPanel', this)">Home Loan</button>
+    </div>
+
+    <!-- Panel 1: Step-up SIP Module -->
+    <div id="sipPanel" class="calc-panel active">
+        <h2>Step-up SIP Calculator</h2>
+        <div class="input-group">
+            <label for="initialSip">Initial Monthly SIP Amount (₹)</label>
+            <input type="number" id="initialSip" value="5000">
+        </div>
+        <div class="input-group">
+            <label for="stepUp">Annual Step-up Percentage (%)</label>
+            <input type="number" id="stepUp" value="10">
+        </div>
+        <div class="input-group">
+            <label for="sipRate">Expected Return Rate (% p.a.)</label>
+            <input type="number" id="sipRate" value="12">
+        </div>
+        <div class="input-group">
+            <label for="sipYears">Investment Horizon (Years)</label>
+            <input type="number" id="sipYears" value="10">
+        </div>
+        <button class="calc-btn" onclick="runSipCalculation()">Compute Wealth</button>
+        
+        <div class="results">
+            <div class="res-item"><span>Total Invested:</span><strong id="sipInvested">₹0</strong></div>
+            <div class="res-item"><span>Est. Earnings:</span><strong id="sipReturns">₹0</strong></div>
+            <div class="res-item"><span>Future Maturity Value:</span><strong id="sipValue" class="highlight">₹0</strong></div>
+        </div>
+    </div>
+
+    <!-- Panel 2: Home Loan EMI Module -->
+    <div id="loanPanel" class="calc-panel">
+        <h2>Home Loan Calculator</h2>
+        <div class="input-group">
+            <label for="loanAmount">Desired Loan Amount (Principal ₹)</label>
+            <input type="number" id="loanAmount" value="4000000">
+        </div>
+        <div class="input-group">
+            <label for="loanRate">Interest Rate (% p.a.)</label>
+            <input type="number" id="loanRate" value="8.5" step="0.1">
+        </div>
+        <div class="input-group">
+            <label for="loanYears">Loan Repayment Tenure (Years)</label>
+            <input type="number" id="loanYears" value="20">
+        </div>
+        <button class="calc-btn" onclick="runLoanCalculation()">Compute EMI</button>
+        
+        <div class="results">
+            <div class="res-item"><span>Monthly EMI Payment:</span><strong id="loanEmi" class="highlight">₹0</strong></div>
+            <div class="res-item"><span>Principal Amount:</span><strong id="loanPrincipal">₹0</strong></div>
+            <div class="res-item"><span>Total Interest Charges:</span><strong id="loanInterest">₹0</strong></div>
+            <div class="res-item"><span>Total Payback Amount:</span><strong id="loanTotal">₹0</strong></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Universal Indian Rupee Currency Formatter
+    const currencyFormatter = new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0
+    });
+
+    // Tab Interface Toggle Mechanism
+    function switchTab(panelId, targetBtn) {
+        document.querySelectorAll('.calc-panel').forEach(panel => panel.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        
+        document.getElementById(panelId).classList.add('active');
+        targetBtn.classList.add('active');
+    }
+
+    // Step-up SIP Logic Engines
+    function runSipCalculation() {
+        const initialSip = parseFloat(document.getElementById('initialSip').value) || 0;
+        const stepUp = (parseFloat(document.getElementById('stepUp').value) || 0) / 100;
+        const rate = (parseFloat(document.getElementById('sipRate').value) || 0) / 100;
+        const years = parseInt(document.getElementById('sipYears').value) || 0;
+
+        const monthlyRate = rate / 12;
+        const totalMonths = years * 12;
+        
+        let investedSum = 0;
+        let finalValue = 0;
+        let activeMonthlySip = initialSip;
+
+        for (let m = 1; m <= totalMonths; m++) {
+            if (m > 1 && (m - 1) % 12 === 0) {
+                activeMonthlySip *= (1 + stepUp);
+            }
+            investedSum += activeMonthlySip;
+            finalValue += activeMonthlySip * Math.pow(1 + monthlyRate, totalMonths - m + 1);
+        }
+
+        document.getElementById('sipInvested').innerText = currencyFormatter.format(investedSum);
+        document.getElementById('sipReturns').innerText = currencyFormatter.format(finalValue - investedSum);
+        document.getElementById('sipValue').innerText = currencyFormatter.format(finalValue);
+    }
+
+    // Standard Amortization Home Loan Logic
+    function runLoanCalculation() {
+        const principal = parseFloat(document.getElementById('loanAmount').value) || 0;
+        const annualRate = parseFloat(document.getElementById('loanRate').value) || 0;
+        const years = parseInt(document.getElementById('loanYears').value) || 0;
+
+        const monthlyRate = (annualRate / 12) / 100;
+        const totalMonths = years * 12;
+
+        let monthlyEmi = 0;
+        if (monthlyRate > 0) {
+            // Standard compound loan EMI equation: P * r * (1+r)^n / ((1+r)^n - 1)
+            const compoundingFactor = Math.pow(1 + monthlyRate, totalMonths);
+            monthlyEmi = principal * monthlyRate * compoundingFactor / (compoundingFactor - 1);
+        } else {
+            monthlyEmi = principal / totalMonths;
+        }
+
+        const overallPayback = monthlyEmi * totalMonths;
+        const interestCost = overallPayback - principal;
+
+        document.getElementById('loanEmi').innerText = currencyFormatter.format(monthlyEmi);
+        document.getElementById('loanPrincipal').innerText = currencyFormatter.format(principal);
+        document.getElementById('loanInterest').innerText = currencyFormatter.format(interestCost);
+        document.getElementById('loanTotal').innerText = currencyFormatter.format(overallPayback);
+    }
+
+    // Default calculations run upon initialization
+    window.onload = function() {
+        runSipCalculation();
+        runLoanCalculation();
+    };
+</script>
+</body>
+</html>
